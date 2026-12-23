@@ -188,8 +188,10 @@ function renderGov(govId) {
         + '  <div class="gd-map" id="gd-map"></div>'
         + (govUnits.length
             ? '<section class="gd-sec"><div class="gd-sec-head"><h2>المدن والمراكز</h2><span>'
-              + govUnits.length + ' وحدة</span></div>'
-              + '<div class="gd-grid is-units">' + unitCards(gov.id) + '</div></section>'
+              + govUnits.length + ' وحدة مسجّلة</span></div>'
+              + '<div class="gd-grid is-units">' + unitCards(gov.id) + '</div>'
+              + '<p class="gd-note">القائمة مسجّلة يدويًا وقابلة للزيادة: أي مدينة أو مركز جديد يتضاف من الشيت ومن ملف الوحدات.</p>'
+              + '</section>'
             : '<section class="gd-sec">' + emptyGov(gov) + '</section>')
         + '</div>';
 
@@ -216,6 +218,7 @@ function addUnitDots(mapState, govUnits) {
     mapState.unitGroup = group;
     mapState.unitDots = {};
     govUnits.forEach(function (u) {
+        if (!u.center) return;
         const count = D.placesOfUnit(u.id).length;
         const marker = L.marker(u.center, {
             icon: L.divIcon({
@@ -307,9 +310,12 @@ function renderUnit(govId, unitId) {
         activeGov: gov.id,
         activeUnit: unit.id,
         unitCenter: unit.center,
+        unitLabels: D.unitsOf(gov.id).map(function (u) { return { name: u.name, center: u.center }; }),
     });
     const shape = D.boundaries.units[unit.id];
-    fitBounds(currentMap, shape ? shapeBounds(shape) : [unit.center, unit.center], [26, 26]);
+    if (shape) fitBounds(currentMap, shapeBounds(shape), [26, 26]);
+    else if (unit.center) currentMap.map.setView(unit.center, 13, { animate: false });
+    else fitBounds(currentMap, shapeBounds(D.boundaries.govs[gov.id]), [26, 26]);
 
     const shown = renderPlaceList(unit);
     if (shown && shown.length) {
@@ -442,11 +448,12 @@ function placeCard(place, index) {
     const open = place.id === openPlaceId;
     const delay = Math.min(index, 8) * 28;
     return ''
-        + '<article class="gd-place' + (open ? ' is-open' : '') + '" data-place="' + place.id + '" style="animation-delay:' + delay + 'ms">'
+        + '<article class="gd-place' + (open ? ' is-open' : '') + '" data-place="' + place.id + '" style="animation-delay:' + delay + 'ms;--cat:' + cat.color + '">'
         + '  <button class="gd-place-head" type="button">'
         + '    <span class="gd-place-ic" style="background:' + cat.color + '">' + pinSvg(place.cat) + '</span>'
         + '    <span class="gd-place-main"><b>' + escapeHtml(place.name) + '</b><small>' + escapeHtml(place.address || '') + '</small></span>'
-        + '    <span class="gd-cat-tag" style="background:' + cat.color + '">' + cat.name + '</span>'
+        + '    <span class="gd-cat-tag">' + cat.name + '</span>'
+        + '    <span class="gd-place-chev">' + ic('chevron', 16) + '</span>'
         + '  </button>'
         + '  <div class="gd-place-body">'
         + (place.desc ? '<p>' + escapeHtml(place.desc) + '</p>' : '')
