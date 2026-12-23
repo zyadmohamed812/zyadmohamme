@@ -114,30 +114,38 @@ export function createMap(el, options) {
                 }));
             });
         });
-        if (opts.activeUnit) {
-            const u = (opts.unitCenter || null);
-            if (u) {
-                [[2400, .05], [1600, .07], [1000, .09], [560, .12]].forEach(function (r) {
-                    vectorLayer.addLayer(L.circle(u, {
-                        radius: r[0], stroke: false, fillColor: '#b99a63',
-                        fillOpacity: r[1], interactive: false,
-                    }));
-                });
-            }
+        if (opts.activeUnit && opts.unitCenter) {
+            [[2600, .05], [1700, .06], [1100, .08], [620, .10]].forEach(function (r) {
+                vectorLayer.addLayer(L.circle(opts.unitCenter, {
+                    radius: r[0], stroke: false, fillColor: '#b99a63',
+                    fillOpacity: r[1], interactive: false,
+                }));
+            });
         }
-        const units = opts.activeUnit ? {} : (b.units || {});
+        const units = b.units || {};
         Object.keys(units).forEach(function (uid) {
             const isActive = uid === opts.activeUnit;
             shapeToPolygons(units[uid]).forEach(function (rings) {
                 vectorLayer.addLayer(L.polygon(rings, {
-                    color: isActive ? '#0e6b5c' : '#dbcfb6',
-                    weight: isActive ? 1.6 : 0.8,
-                    dashArray: isActive ? null : '3 4',
-                    fillColor: isActive ? '#d6e7e1' : '#eee5d2',
-                    fillOpacity: isActive ? 0.85 : 0.5,
+                    color: isActive ? '#0e6b5c' : '#cdbd9c',
+                    weight: isActive ? 1.5 : 1,
+                    dashArray: isActive ? null : '4 5',
+                    fillColor: isActive ? '#e9dfc9' : '#efe6d3',
+                    fillOpacity: isActive ? 0.55 : 0.3,
                     interactive: false,
                 }));
             });
+        });
+        (opts.unitLabels || []).forEach(function (item) {
+            vectorLayer.addLayer(L.marker(item.center, {
+                interactive: false,
+                icon: L.divIcon({
+                    className: 'gd-label-wrap',
+                    html: '<div class="gd-place-label">' + item.name + '</div>',
+                    iconSize: [1, 1],
+                    iconAnchor: [0, 0],
+                }),
+            }));
         });
     }
 
@@ -154,20 +162,20 @@ export function createMap(el, options) {
     const tileOptions = { attribution: OSM_ATTR, maxZoom: 19, detectRetina: false, crossOrigin: true };
     let triedBlob = false;
 
-    function attach(layer, onFail) {
+    function attach(layer, onFail, graceMs) {
         let ok = 0, err = 0;
         layer.on('tileload', function () { ok += 1; });
         layer.on('tileerror', function () { err += 1; if (ok === 0 && err >= 2) onFail(); });
         layer.addTo(map);
         state.tiles = layer;
-        window.setTimeout(function () { if (ok === 0) onFail(); }, 2800);
+        window.setTimeout(function () { if (ok === 0) onFail(); }, graceMs || 2800);
     }
 
     function tryBlob() {
         if (triedBlob) { useVector('tiles-unavailable'); return; }
         triedBlob = true;
         if (state.tiles) { map.removeLayer(state.tiles); state.tiles = null; }
-        attach(new BlobTileLayer(OSM_URL, tileOptions), function () { useVector('tiles-unavailable'); });
+        attach(new BlobTileLayer(OSM_URL, tileOptions), function () { useVector('tiles-unavailable'); }, 7000);
     }
 
     if (opts.mode === 'vector') {
@@ -265,13 +273,36 @@ export function addPins(mapState, places, categories, onSelect) {
         mapState.markerList.push({ place: p, marker: m });
     });
 
+    function centroidOf(bucket) {
+        let lat = 0, lng = 0;
+        bucket.forEach(function (item) { lat += item.place.lat; lng += item.place.lng; });
+        return [lat / bucket.length, lng / bucket.length];
+    }
+
+    function spread(bucket) {
+        const zoom = map.getZoom();
+        const center = centroidOf(bucket);
+        const c = map.latLngToContainerPoint(center);
+        const n = bucket.length;
+        const radius = Math.min(86, 32 + n * 4.4);
+        bucket.forEach(function (item, i) {
+            const angle = (2 * Math.PI * i) / n - Math.PI / 2;
+            const point = L.point(c.x + radius * Math.cos(angle), c.y + radius * Math.sin(angle));
+            item.marker.setLatLng(map.containerPointToLatLng(point));
+            group.addLayer(item.marker);
+        });
+    }
+
     function recluster() {
         const zoom = map.getZoom();
+        mapState.markerList.forEach(function (item) {
+            item.marker.setLatLng([item.place.lat, item.place.lng]);
+        });
         const buckets = {};
         const order = [];
         mapState.markerList.forEach(function (item) {
             const px = map.project([item.place.lat, item.place.lng], zoom);
-            const key = Math.round(px.x / 24) + ':' + Math.round(px.y / 24);
+            const key = Math.round(px.x / 46) + ':' + Math.round(px.y / 46);
             if (!buckets[key]) { buckets[key] = []; order.push(key); }
             buckets[key].push(item);
         });
@@ -279,30 +310,41 @@ export function addPins(mapState, places, categories, onSelect) {
         clusters.clearLayers();
         order.forEach(function (key) {
             const bucket = buckets[key];
-            const solo = bucket.length < 5 || (mapState.activeId && bucket.some(function (i) { return i.place.id === mapState.activeId; }));
-            if (solo) {
+            if (mapState.spiderKey === key) { spread(bucket); return; }
+            const hasActive = mapState.activeId && bucket.some(function (i) { return i.place.id === mapState.activeId; });
+            if (bucket.length < 4 || hasActive) {
                 bucket.forEach(function (item) { group.addLayer(item.marker); });
                 return;
             }
-            let lat = 0, lng = 0;
-            bucket.forEach(function (item) { lat += item.place.lat; lng += item.place.lng; });
-            lat /= bucket.length; lng /= bucket.length;
-            const cm = L.marker([lat, lng], {
+            const center = centroidOf(bucket);
+            const cm = L.marker(center, {
                 icon: L.divIcon({
                     className: 'gd-cluster-wrap',
                     html: '<div class="gd-cluster">' + bucket.length + '</div>',
-                    iconSize: [34, 34],
-                    iconAnchor: [17, 17],
+                    iconSize: [38, 38],
+                    iconAnchor: [19, 19],
                 }),
                 zIndexOffset: 600,
             });
-            cm.on('click', function () { map.setView([lat, lng], Math.min(zoom + 2, 17), { animate: true }); });
+            cm.on('click', function () {
+                if (zoom >= 15) {
+                    map.setView(center, Math.min(zoom + 2, 18), { animate: true });
+                } else {
+                    mapState.spiderKey = key;
+                    mapState.activeId = null;
+                    recluster();
+                }
+            });
             clusters.addLayer(cm);
         });
     }
 
+    mapState.spiderKey = null;
     mapState.clusterBound = recluster;
     map.on('zoomend moveend', recluster);
+    map.on('click', function () {
+        if (mapState.spiderKey) { mapState.spiderKey = null; recluster(); }
+    });
     recluster();
     return group;
 }
