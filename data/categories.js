@@ -1,0 +1,1 @@
+export const categories = [{"id":"restaurants","name":"مطاعم","color":"#d97706"},{"id":"gov","name":"مصالح حكومية","color":"#2563eb"},{"id":"health","name":"صحة","color":"#dc2626"},{"id":"education","name":"تعليم","color":"#7c3aed"},{"id":"leisure","name":"ترفيه","color":"#0d9488"},{"id":"services","name":"خدمات","color":"#475569"}];
