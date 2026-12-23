@@ -34,7 +34,7 @@
     --sh-1: 0 1px 2px rgba(10, 20, 24, .05), 0 8px 24px rgba(10, 20, 24, .07);
     --sh-2: 0 2px 6px rgba(10, 20, 24, .07), 0 22px 48px rgba(10, 20, 24, .13);
     --sh-dark: 0 20px 60px rgba(4, 10, 13, .45);
-    --stage: 600px;
+    --stage: min(76vh, 700px);
 }
 
 * { box-sizing: border-box; }
@@ -231,6 +231,17 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
     background: radial-gradient(120% 90% at 50% 40%, rgba(255, 252, 244, .55), rgba(226, 213, 189, .25) 70%, rgba(200, 182, 150, .35));
 }
 
+.gd-place-label {
+    font-family: var(--head);
+    font-size: 11px;
+    color: #6f6047;
+    white-space: nowrap;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .95), 0 0 6px rgba(255, 255, 255, .8);
+    transform: translate(50%, -50%);
+    opacity: .85;
+    pointer-events: none;
+}
+
 .gd-cluster {
     width: 40px;
     height: 40px;
@@ -260,6 +271,9 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 
 .gd-map .leaflet-control-attribution a { color: var(--text-2); }
 .gd-map .leaflet-bar a { color: var(--ink-2); }
+.gd-stage .leaflet-top.leaflet-left { top: 112px; }
+.gd-stage .leaflet-control-zoom { border: 0; box-shadow: 0 4px 14px rgba(8, 15, 19, .18); border-radius: 10px; overflow: hidden; }
+.gd-stage .leaflet-control-zoom a { background: rgba(252, 250, 245, .96); color: var(--ink-2); width: 30px; height: 30px; line-height: 30px; }
 
 .gd-map .leaflet-tooltip.gd-tip {
     background: var(--ink-1);
@@ -481,6 +495,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 .gd-stage {
     position: relative;
     height: var(--stage);
+    min-height: 520px;
     background: #e4d9c2;
     overflow: hidden;
     isolation: isolate;
@@ -575,7 +590,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
     inset-inline: 0;
     bottom: 0;
     z-index: 600;
-    height: 232px;
+    height: 216px;
     background: var(--sand);
     border-radius: 22px 22px 0 0;
     box-shadow: 0 -8px 34px rgba(8, 15, 19, .28);
@@ -623,6 +638,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 .gd-place {
     background: var(--paper);
     border: 1px solid var(--line-2);
+    border-inline-start: 3px solid var(--cat, var(--copper));
     border-radius: var(--r-md);
     box-shadow: var(--sh-1);
     overflow: hidden;
@@ -651,9 +667,9 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 }
 
 .gd-place-ic {
-    width: 36px;
-    height: 36px;
-    border-radius: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
     display: grid;
     place-items: center;
     flex: 0 0 auto;
@@ -663,7 +679,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 
 .gd-place-ic svg { width: 17px; height: 17px; }
 .gd-place-main { flex: 1; min-width: 0; }
-.gd-place-main b { display: block; font-family: var(--head); font-size: 14.5px; line-height: 1.35; }
+.gd-place-main b { display: block; font-family: var(--head); font-size: 15px; line-height: 1.3; letter-spacing: -.2px; }
 .gd-place-main small {
     color: var(--text-3);
     font-size: 11.5px;
@@ -674,15 +690,29 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 }
 
 .gd-cat-tag {
-    font-size: 10px;
-    padding: 3px 8px;
-    border-radius: 999px;
-    color: #fff;
+    font-size: 10.5px;
+    padding: 0;
+    color: var(--cat, var(--copper));
     white-space: nowrap;
     align-self: flex-start;
-    margin-top: 1px;
-    opacity: .92;
+    margin-top: 3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
 }
+
+.gd-cat-tag::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: 0 0 auto;
+}
+
+.gd-place-chev { color: var(--text-3); flex: 0 0 auto; margin-top: 3px; opacity: .55; transition: transform .18s ease; }
+.gd-place.is-open .gd-place-chev { transform: rotate(-90deg); }
 
 .gd-place-body { padding: 0 12px 12px; display: none; font-size: 13px; color: var(--text-2); }
 .gd-place.is-open .gd-place-body { display: block; animation: gd-rise .22s ease both; }
@@ -759,6 +789,13 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 .gd-sheet .gd-empty { margin: 6px 4px 0; padding: 22px 18px; box-shadow: none; }
 
 /* ------------------------------------------------------------------ footer */
+.gd-note {
+    margin: 14px 0 0;
+    font-size: 11.5px;
+    color: var(--text-3);
+    line-height: 1.8;
+}
+
 .gd-foot {
     border-top: 1px solid var(--line-2);
     margin-top: 34px;
@@ -786,7 +823,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
     .gd-map { height: 340px; }
     .gd-band + .gd-wrap .gd-map { height: 380px; }
     .gd-sec-head h2 { font-size: 19px; }
-    .gd-stage { --stage: 660px; }
+    .gd-stage { --stage: min(78vh, 760px); }
     .gd-sheet { inset-inline: auto; inset-inline-end: 16px; width: 380px; bottom: 16px; border-radius: 20px; height: 300px; }
     .gd-sheet.is-open { height: calc(var(--stage) - 32px); }
     .gd-sheet-handle { display: none; }
