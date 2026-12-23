@@ -638,7 +638,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; margin: 0; line-height:
 .gd-place {
     background: var(--paper);
     border: 1px solid var(--line-2);
-    border-inline-start: 3px solid var(--cat, var(--copper));
+    border-right: 3px solid var(--cat, var(--copper));
     border-radius: var(--r-md);
     box-shadow: var(--sh-1);
     overflow: hidden;
